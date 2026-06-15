@@ -1,0 +1,157 @@
+@page "/subscriptions"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = "Operations")]
+@inject ISubscriptionService SubscriptionService
+@inject ICustomerService CustomerService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Subscriptions | Monetra</PageTitle>
+
+<div class="page-header">
+    <div><h1>Subscriptions</h1><p>Create subscriptions and control their lifecycle.</p></div>
+    <button class="button button-primary" @onclick="OpenCreate">New subscription</button>
+</div>
+
+<div class="toolbar">
+    <input @bind="_search" @bind:event="oninput" placeholder="Search customer or plan..." />
+    <select @bind="_status">
+        <option value="">All statuses</option>
+        @foreach (var status in Enum.GetValues<SubscriptionStatus>())
+        {
+            <option value="@status">@status</option>
+        }
+    </select>
+    <button class="button button-secondary" @onclick="LoadAsync">Search</button>
+</div>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th>Amount</th><th>Billing</th><th>Start date</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach (var item in _subscriptions)
+            {
+                <tr>
+                    <td><strong>@item.CustomerName</strong></td>
+                    <td>@item.PlanName</td>
+                    <td><StatusPill Value="@item.Status.ToString()" /></td>
+                    <td>@item.Amount.ToString("C")</td>
+                    <td>@item.BillingCycle</td>
+                    <td>@item.StartDate.ToString("MMM d, yyyy")</td>
+                    <td class="action-cell">
+                        @if (item.Status is SubscriptionStatus.Trial or SubscriptionStatus.Suspended)
+                        {
+                            <button class="link-button" @onclick="() => ChangeStatusAsync(item.Id, SubscriptionStatus.Active)">Activate</button>
+                        }
+                        @if (item.Status == SubscriptionStatus.Active)
+                        {
+                            <button class="link-button warning" @onclick="() => ChangeStatusAsync(item.Id, SubscriptionStatus.Suspended)">Suspend</button>
+                        }
+                        @if (item.Status != SubscriptionStatus.Cancelled)
+                        {
+                            <AuthorizeView Policy="Administrators">
+                                <button class="link-button danger" @onclick="() => ChangeStatusAsync(item.Id, SubscriptionStatus.Cancelled)">Cancel</button>
+                            </AuthorizeView>
+                        }
+                        <button class="link-button" @onclick="() => ShowHistoryAsync(item.Id)">History</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (_showCreate)
+{
+    <div class="modal-backdrop" @onclick="() => _showCreate = false">
+        <div class="modal-card" @onclick:stopPropagation>
+            <div class="modal-heading"><h2>New subscription</h2><button @onclick="() => _showCreate = false">Close</button></div>
+            <EditForm Model="_model" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator /><ValidationSummary />
+                <label>Customer</label>
+                <InputSelect @bind-Value="_model.CustomerId">
+                    <option value="">Select a customer</option>
+                    @foreach (var customer in _customers)
+                    {
+                        <option value="@customer.Id">@customer.Name</option>
+                    }
+                </InputSelect>
+                <label>Plan name</label><InputText @bind-Value="_model.PlanName" />
+                <label>Amount</label><InputNumber @bind-Value="_model.Amount" />
+                <label>Billing cycle</label>
+                <InputSelect @bind-Value="_model.BillingCycle">
+                    @foreach (var cycle in Enum.GetValues<BillingCycle>()) { <option value="@cycle">@cycle</option> }
+                </InputSelect>
+                <label>Start date</label><InputDate @bind-Value="_model.StartDate" />
+                <div class="modal-actions"><button type="submit" class="button button-primary">Create subscription</button></div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@if (_showHistory)
+{
+    <div class="modal-backdrop" @onclick="() => _showHistory = false">
+        <div class="modal-card" @onclick:stopPropagation>
+            <div class="modal-heading"><h2>Subscription history</h2><button @onclick="() => _showHistory = false">Close</button></div>
+            <div class="timeline">
+            @foreach (var entry in _history)
+            {
+                <div><strong>@entry.NewStatus</strong><span>@entry.ChangedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt") by @entry.ChangedBy</span><p>@entry.Notes</p></div>
+            }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<SubscriptionDto> _subscriptions = [];
+    private IReadOnlyList<CustomerDto> _customers = [];
+    private IReadOnlyList<SubscriptionHistoryDto> _history = [];
+    private string _search = string.Empty;
+    private string _status = string.Empty;
+    private bool _showCreate;
+    private bool _showHistory;
+    private CreateSubscriptionRequest _model = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customers = await CustomerService.SearchAsync(null, null);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var status = Enum.TryParse<SubscriptionStatus>(_status, out var parsed) ? parsed : (SubscriptionStatus?)null;
+        _subscriptions = await SubscriptionService.ListAsync(_search, status);
+    }
+
+    private void OpenCreate()
+    {
+        _model = new CreateSubscriptionRequest();
+        _showCreate = true;
+    }
+
+    private async Task CreateAsync()
+    {
+        await SubscriptionService.CreateAsync(_model, await ActorAsync());
+        _showCreate = false;
+        await LoadAsync();
+    }
+
+    private async Task ChangeStatusAsync(Guid id, SubscriptionStatus status)
+    {
+        await SubscriptionService.ChangeStatusAsync(id, status, await ActorAsync(), $"Status changed to {status}.");
+        await LoadAsync();
+    }
+
+    private async Task ShowHistoryAsync(Guid id)
+    {
+        _history = await SubscriptionService.HistoryAsync(id);
+        _showHistory = true;
+    }
+
+    private async Task<string> ActorAsync() =>
+        (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name ?? "unknown";
+}
