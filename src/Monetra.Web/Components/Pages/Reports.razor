@@ -1,0 +1,59 @@
+@page "/reports"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = "Operations")]
+@inject IReportingService ReportingService
+
+<PageTitle>Reports | Monetra</PageTitle>
+
+<div class="page-header">
+    <div><h1>Reports</h1><p>Revenue, subscription status, and customer growth metrics.</p></div>
+</div>
+
+@if (_reports is null)
+{
+    <div class="loading-state">Loading reports...</div>
+}
+else
+{
+    <section class="report-grid">
+        <article class="panel">
+            <div class="panel-heading"><h2>Revenue by month</h2></div>
+            <div class="metric-bars">
+                @foreach (var point in _reports.Revenue)
+                {
+                    <div class="metric-row"><span>@point.Period</span><div><i style="width:@RevenueWidth(point.Revenue)%"></i></div><strong>@point.Revenue.ToString("C0")</strong></div>
+                }
+                @if (_reports.Revenue.Count == 0) { <div class="empty-state">Paid invoices will populate this report.</div> }
+            </div>
+        </article>
+        <article class="panel">
+            <div class="panel-heading"><h2>Subscriptions by status</h2></div>
+            <div class="report-list">
+                @foreach (var item in _reports.Subscriptions)
+                {
+                    <div><StatusPill Value="@item.Status" /><strong>@item.Count</strong></div>
+                }
+            </div>
+        </article>
+        <article class="panel">
+            <div class="panel-heading"><h2>Customer growth</h2></div>
+            <div class="report-list">
+                @foreach (var item in _reports.CustomerGrowth)
+                {
+                    <div><span>@item.Period</span><strong>+@item.Customers</strong></div>
+                }
+            </div>
+        </article>
+    </section>
+}
+
+@code {
+    private ReportsDto? _reports;
+    protected override async Task OnInitializedAsync() => _reports = await ReportingService.GetAsync();
+
+    private decimal RevenueWidth(decimal value)
+    {
+        var max = _reports?.Revenue.Max(x => x.Revenue) ?? 0;
+        return max == 0 ? 0 : Math.Round(value / max * 100, 2);
+    }
+}
