@@ -1,0 +1,28 @@
+@page "/settings"
+@attribute [Authorize(Policy = "Operations")]
+
+<PageTitle>Settings | Monetra</PageTitle>
+
+<div class="page-header">
+    <div><h1>Settings</h1><p>Account access and workspace configuration.</p></div>
+</div>
+
+<section class="settings-grid">
+    <article class="panel">
+        <div class="panel-heading"><h2>Signed-in account</h2></div>
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <dl class="detail-list">
+                    <div><dt>Email</dt><dd>@auth.User.Identity?.Name</dd></div>
+                    <div><dt>Role</dt><dd>@(auth.User.IsInRole("Admin") ? "Admin" : "Support Staff")</dd></div>
+                    <div><dt>Authentication</dt><dd>ASP.NET Core Identity cookie</dd></div>
+                </dl>
+            </Authorized>
+        </AuthorizeView>
+    </article>
+    <article class="panel">
+        <div class="panel-heading"><h2>Role permissions</h2></div>
+        <p><strong>Admin</strong> can perform all billing operations, including cancellation.</p>
+        <p><strong>Support Staff</strong> can manage customers, activate or suspend subscriptions, generate invoices, and record payments.</p>
+    </article>
+</section>

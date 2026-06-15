@@ -1,0 +1,43 @@
+@page "/login"
+@layout Monetra.Web.Components.Layout.LoginLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>Sign in | Monetra</PageTitle>
+
+<div class="login-page">
+    <section class="login-hero">
+        <div>
+            <div class="brand brand-light"><span class="brand-mark">M</span><span>Monetra</span></div>
+            <h1>Subscription management, simplified.</h1>
+            <p>Manage customers, subscriptions, invoices, payments, and recurring revenue from one operations portal.</p>
+        </div>
+    </section>
+    <section class="login-panel">
+        <div class="login-card">
+            <h2>Welcome back</h2>
+            <p>Sign in to your Monetra workspace.</p>
+            @if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <div class="alert alert-error">@Error</div>
+            }
+            <form method="post" action="/account/login">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                <label>Email</label>
+                <input name="email" type="email" autocomplete="username" required placeholder="admin@monetra.local" />
+                <label>Password</label>
+                <input name="password" type="password" autocomplete="current-password" required placeholder="Your password" />
+                <button class="button button-primary button-block" type="submit">Sign in</button>
+            </form>
+            <small>Accounts are provisioned by an administrator.</small>
+        </div>
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+}

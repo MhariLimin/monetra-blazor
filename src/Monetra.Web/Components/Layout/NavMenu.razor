@@ -1,0 +1,30 @@
+<aside class="sidebar">
+    <a class="brand" href="/dashboard">
+        <span class="brand-mark">M</span>
+        <span>Monetra</span>
+    </a>
+
+    <nav class="nav-list">
+        <NavLink href="/dashboard" Match="NavLinkMatch.All">Dashboard</NavLink>
+        <NavLink href="/customers">Customers</NavLink>
+        <NavLink href="/subscriptions">Subscriptions</NavLink>
+        <NavLink href="/invoices">Invoices</NavLink>
+        <NavLink href="/reports">Reports</NavLink>
+        <NavLink href="/settings">Settings</NavLink>
+    </nav>
+
+    <div class="sidebar-footer">
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <div class="signed-in-user">
+                    <strong>@auth.User.Identity?.Name</strong>
+                    <span>@(auth.User.IsInRole("Admin") ? "Administrator" : "Support Staff")</span>
+                </div>
+                <form method="post" action="/account/logout">
+                    <AntiforgeryToken />
+                    <button class="nav-logout" type="submit">Sign out</button>
+                </form>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+</aside>
