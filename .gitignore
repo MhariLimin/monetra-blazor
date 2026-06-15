@@ -18,9 +18,18 @@ dist-ssr
 *.suo
 *.ntvs*
 *.njsproj
-*.sln
 *.sw?
 .env
 .bolt
 
 supabase
+
+# .NET
+bin/
+obj/
+.vs/
+.dotnet-home/
+.nuget/
+.keys/
+*.user
+*.sln.iml
