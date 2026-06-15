@@ -1,0 +1,69 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = "Operations")]
+@inject IDashboardService DashboardService
+
+<PageTitle>Dashboard | Monetra</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Overview of billing and subscription performance.</p>
+    </div>
+</div>
+
+@if (_dashboard is null)
+{
+    <div class="loading-state">Loading dashboard...</div>
+}
+else
+{
+    <section class="stat-grid">
+        <article class="stat-card"><span>Active subscriptions</span><strong>@_dashboard.ActiveSubscriptions</strong></article>
+        <article class="stat-card"><span>Monthly recurring revenue</span><strong>@_dashboard.MonthlyRevenue.ToString("C0")</strong></article>
+        <article class="stat-card"><span>Pending invoices</span><strong>@_dashboard.PendingInvoices</strong></article>
+        <article class="stat-card"><span>Total customers</span><strong>@_dashboard.TotalCustomers</strong></article>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="panel">
+            <div class="panel-heading"><h2>Recent invoices</h2><a href="/invoices">View all</a></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th>Due date</th></tr></thead>
+                    <tbody>
+                    @foreach (var invoice in _dashboard.RecentInvoices)
+                    {
+                        <tr>
+                            <td>@invoice.Number</td>
+                            <td>@invoice.CustomerName</td>
+                            <td>@invoice.Amount.ToString("C")</td>
+                            <td><StatusPill Value="@invoice.Status.ToString()" /></td>
+                            <td>@invoice.DueDate.ToString("MMM d, yyyy")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </article>
+        <article class="panel">
+            <div class="panel-heading"><h2>Recent activity</h2></div>
+            <div class="activity-list">
+                @foreach (var activity in _dashboard.RecentActivities)
+                {
+                    <div class="activity-item">
+                        <span class="activity-dot"></span>
+                        <div><strong>@activity.Description</strong><small>@activity.CreatedAtUtc.ToLocalTime().ToString("MMM d, h:mm tt")</small></div>
+                    </div>
+                }
+            </div>
+        </article>
+    </section>
+}
+
+@code {
+    private DashboardDto? _dashboard;
+
+    protected override async Task OnInitializedAsync() =>
+        _dashboard = await DashboardService.GetAsync();
+}
