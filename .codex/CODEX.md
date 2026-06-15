@@ -1,6 +1,6 @@
 # Codex Session Guide
 
-Read this file first for project-shaped work in BillFlow.
+Read this file first for project-shaped work in Monetra.
 
 ## Load Order
 
@@ -12,32 +12,22 @@ Read this file first for project-shaped work in BillFlow.
 2. For planning, backlog, or feature work, also read:
    - `.codex/context/roadmap.md`
    - `.codex/specs/index.md`
-3. For implementation, read only the matching file under
+3. For implementation, read only the matching spec under
    `.codex/specs/active/`, `.codex/specs/pending/`, or
    `.codex/specs/resolved/`.
 
 ## Short Commands
 
-These prompts are valid after opening an agent in the intended checkout:
-
 - `load codex context`
-- `do #1`
-- `execute #1`
-- `ship #1`
+- `load roadmap/spec files`
+- `do #<roadmap item>`
 
-For a numbered command, resolve the item in the roadmap, read its linked spec,
-implement it, verify it, and keep unrelated changes out of scope.
-
-## Context Policy
-
-- Keep durable project rules in `.codex/context/`.
-- Keep feature and bug notes in `.codex/specs/`.
-- Move started work into `.codex/specs/active/`.
-- Move shipped and verified work into `.codex/specs/resolved/`.
-- Do not put environment values, access tokens, or Supabase keys in `.codex/`.
+For numbered work, resolve the roadmap item, read its linked spec, implement it,
+verify it, and keep unrelated changes out of scope.
 
 ## Current Focus
 
-The UI is a functional prototype backed mostly by static data. The next
-foundation step is connecting authenticated, owner-scoped Supabase data to the
-customer, subscription, invoice, activity, and dashboard workflows.
+Monetra is a native ASP.NET Core 8 Blazor Server billing operations portal.
+The initial customer, subscription, invoice, dashboard, reporting, Identity,
+EF Core, and MySQL foundation is implemented. The next priorities are automated
+tests, production hardening, and richer exports.

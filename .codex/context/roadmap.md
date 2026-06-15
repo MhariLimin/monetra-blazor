@@ -1,24 +1,33 @@
 # Roadmap
 
-This is the initial roadmap inferred from the repository on June 14, 2026.
-Reorder it when product priorities are confirmed.
+## Tier 0: Initial Platform - Completed
 
-## Tier 1: Data Foundation
+1. Convert React/Vite prototype to native Blazor Server.
+2. Add Clean Architecture, EF Core, MySQL, and repository/service layers.
+3. Add ASP.NET Identity login, logout, and roles.
+4. Implement customer management.
+5. Implement subscription management and history.
+6. Implement invoice management and payment history.
+7. Implement dashboard metrics and activity.
+8. Implement reporting.
+9. Add project documentation.
 
-1. Connect customer screens to Supabase CRUD.
-   Spec: `../specs/pending/features/full-stack/supabase-customer-crud.md`
-2. Connect subscriptions, invoices, and activities to Supabase.
-   Spec: `../specs/pending/features/full-stack/supabase-billing-data.md`
-3. Replace dashboard dummy metrics with live aggregate data.
-   Spec: `../specs/pending/features/full-stack/live-dashboard-metrics.md`
+Resolved specs: `../specs/resolved/features/`
+
+## Tier 1: Quality
+
+10. Add application service unit tests.
+11. Add MySQL integration tests and authorization tests.
+12. Add Playwright coverage for critical billing workflows.
 
 ## Tier 2: Product Completion
 
-4. Make create, edit, export, settings, and account controls functional.
-5. Add robust loading, empty, error, and notification states.
-6. Add authentication and billing-flow tests.
+13. Add invoice PDF generation and CSV exports.
+14. Add user and role administration.
+15. Add password recovery and notification delivery.
+16. Add audit filters and report date ranges.
 
 ## Tier 3: Delivery
 
-7. Add CI checks for typecheck, lint, tests, and build.
-8. Document Supabase setup, migrations, and deployment.
+17. Add CI for restore, build, tests, and migration validation.
+18. Add containerized local MySQL and deployment guidance.

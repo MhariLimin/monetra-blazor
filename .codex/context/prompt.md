@@ -92,7 +92,7 @@ Third:
 Update the md files under .codex as well as create a new roadmap and specs for each feature
 
 Fourth:
-Execute the features in order and create a documentation directory that can help me explain this project and its tech stack when I demo this for an interview
+Execute the features in order and create a documentation directory that can help me explain this project and its tech stack when I demo this. (Do not mention Demo in the commits)
 
 Fifth:
 I need every feature in clean separate one liner conventional commits commited under the name MhariLimin (mhariallen.limin@gmail.com)

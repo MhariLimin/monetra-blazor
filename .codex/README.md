@@ -1,11 +1,9 @@
-# .codex Directory
+# Monetra Agent Context
 
-This directory is the compact working context system for BillFlow.
+This directory contains compact, durable context for Monetra.
 
-- `CODEX.md`: session entry point.
-- `commands/`: context-loading procedures.
-- `context/`: product, architecture, state, conventions, and roadmap notes.
-- `specs/index.md`: spec map.
-- `specs/pending/`: planned work.
-- `specs/active/`: work currently being implemented.
-- `specs/resolved/`: shipped and verified work.
+- `context/`: product, architecture, current state, conventions, and roadmap.
+- `specs/`: active, pending, and resolved feature records.
+- `commands/`: repeatable context-loading instructions.
+
+Application documentation lives in `docs/`.

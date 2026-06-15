@@ -2,18 +2,21 @@
 
 ## Goal
 
-BillFlow is a SaaS billing operations dashboard for managing customers,
-subscriptions, invoices, recurring revenue, and billing activity.
+Monetra is a subscription and billing management portal for internal operations
+teams.
 
-## Core Experience
+## Users
 
-- Authenticate into a protected dashboard.
-- Review recurring revenue and subscription metrics.
-- Search and inspect customers, subscriptions, and invoices.
-- Track invoice and subscription status.
-- Manage account, billing, notification, and security preferences.
+- Admin: full customer, subscription, invoice, payment, reporting, and access
+  control permissions.
+- Support Staff: operational customer and billing permissions without
+  administrator-only cancellation controls.
 
-## Product Direction
+## Core Workflows
 
-The current prototype should become a data-backed billing workspace where each
-signed-in user sees and manages only their own records.
+- Sign in securely and access role-protected pages.
+- Create, search, edit, and inspect customers.
+- Create subscriptions and activate, suspend, or cancel them with history.
+- Generate invoices, record payments, and review payment history.
+- Monitor recurring revenue and billing activity.
+- Review revenue, subscription, and customer-growth reports.

@@ -2,25 +2,22 @@
 
 ## Implemented
 
-- React 18, TypeScript, Vite, Tailwind, React Router, Lucide, and Recharts.
-- Supabase client configuration and email/password authentication.
-- Protected routes for dashboard, customers, subscriptions, invoices, and
-  settings.
-- Responsive dashboard and management screens with filters and detail modals.
-- Supabase migration for customers, subscriptions, invoices, and activities.
-- Row-level security policies scoped by `auth.uid()`.
-
-## Prototype Boundaries
-
-- Business screens currently read from `src/data/dummy.ts`.
-- Most create, update, export, settings, and destructive controls are visual
-  only.
-- No automated test suite is present.
-- No deployment or CI configuration is present.
+- ASP.NET Core 8 Blazor Web App with interactive server rendering.
+- Clean Architecture solution split into Domain, Application, Infrastructure,
+  and Web projects.
+- ASP.NET Identity cookie authentication with Admin and Support Staff roles.
+- EF Core code-first MySQL persistence and an initial migration.
+- Repository and service layers with DTO-based UI boundaries.
+- Customer create, edit, search, status, and profile workflows.
+- Subscription creation, lifecycle actions, and status history.
+- Invoice generation, listing, mark-paid action, and payment history.
+- Dashboard metrics, recent invoices, and activity feed.
+- Revenue, subscription-status, and customer-growth reports.
+- Optional database/role/sample-data seeding.
 
 ## Known Gaps
 
-- Replace dummy data with typed Supabase queries and mutations.
-- Add loading, empty, error, and optimistic-update behavior.
-- Validate cross-table ownership, not only each row's `user_id`.
-- Add tests for authentication, data isolation, and critical billing flows.
+- Automated unit, integration, and browser tests are not yet present.
+- Invoice PDF/export and notification delivery are not implemented.
+- User administration and password recovery screens are not implemented.
+- Production secrets and connection strings need an external provider.

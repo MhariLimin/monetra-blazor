@@ -1,29 +1,34 @@
-# Architecture Notes
+# Architecture
 
-## Stack
+## Projects
 
-- Frontend: React 18, TypeScript, Vite, Tailwind CSS.
-- Routing: React Router.
-- Backend services: Supabase Auth and Postgres.
-- Charts and icons: Recharts and Lucide React.
+- `src/Monetra.Domain`: entities and business enums.
+- `src/Monetra.Application`: DTOs, repository/service contracts, and use-case
+  services.
+- `src/Monetra.Infrastructure`: EF Core, MySQL, Identity, repository, seeding,
+  and migrations.
+- `src/Monetra.Web`: Blazor components, authorization, composition root, and
+  styling.
 
-## Layout
+## Dependency Direction
 
-- `src/App.tsx`: router and route protection.
-- `src/context/AuthContext.tsx`: Supabase session lifecycle and auth actions.
-- `src/pages/`: dashboard and business screens.
-- `src/components/`: shared layout, modal, cards, badges, and navigation.
-- `src/data/dummy.ts`: current prototype data and domain types.
-- `src/lib/supabase.ts`: Supabase browser client.
-- `supabase/migrations/`: database schema and RLS policies.
+`Web -> Infrastructure -> Application -> Domain`
+
+Infrastructure also references Domain for EF mappings. Domain has no outward
+dependencies.
 
 ## Data Model
 
-Customers own subscriptions and invoices. Activities provide an audit-style
-feed. Every table has a `user_id` intended to match the authenticated owner.
+- Customer has many Subscriptions and Invoices.
+- Subscription belongs to a Customer and has many SubscriptionHistory records
+  and Invoices.
+- Invoice belongs to a Customer, optionally references a Subscription, and has
+  many Payments.
+- Activity records important operational changes.
+- ApplicationUser and Identity role tables provide authentication and access.
 
-## Data Flow
+## Runtime
 
-Authentication already uses Supabase. Business data still comes from local
-dummy arrays; future work should centralize Supabase queries and domain types
-instead of embedding database calls throughout page components.
+Blazor uses interactive server rendering. Components call application services;
+services use `IMonetraRepository`; Infrastructure implements the repository with
+`MonetraDbContext`.
