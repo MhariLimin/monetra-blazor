@@ -1,0 +1,127 @@
+@page "/customers"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = "Operations")]
+@inject ICustomerService CustomerService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Customers | Monetra</PageTitle>
+
+<div class="page-header">
+    <div><h1>Customers</h1><p>Create, search, edit, and inspect customer profiles.</p></div>
+    <button class="button button-primary" @onclick="OpenCreate">Add customer</button>
+</div>
+
+<div class="toolbar">
+    <input @bind="_search" @bind:event="oninput" placeholder="Search customers..." />
+    <select @bind="_status">
+        <option value="">All statuses</option>
+        @foreach (var status in Enum.GetValues<CustomerStatus>())
+        {
+            <option value="@status">@status</option>
+        }
+    </select>
+    <button class="button button-secondary" @onclick="LoadAsync">Search</button>
+</div>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Customer</th><th>Company</th><th>Status</th><th>MRR</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var customer in _customers)
+            {
+                <tr>
+                    <td><strong>@customer.Name</strong><small class="table-subtitle">@customer.Email</small></td>
+                    <td>@(customer.Company ?? "-")</td>
+                    <td><StatusPill Value="@customer.Status.ToString()" /></td>
+                    <td>@customer.MonthlyRecurringRevenue.ToString("C0")</td>
+                    <td>@customer.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</td>
+                    <td><button class="link-button" @onclick="() => OpenEdit(customer)">View / edit</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (_customers.Count == 0)
+    {
+        <div class="empty-state">No customers match the current filters.</div>
+    }
+</section>
+
+@if (_showEditor)
+{
+    <div class="modal-backdrop" @onclick="CloseEditor">
+        <div class="modal-card" @onclick:stopPropagation>
+            <div class="modal-heading"><h2>@(_editingId.HasValue ? "Customer profile" : "Add customer")</h2><button @onclick="CloseEditor">Close</button></div>
+            <EditForm Model="_model" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <label>Full name</label>
+                <InputText @bind-Value="_model.Name" />
+                <label>Email</label>
+                <InputText @bind-Value="_model.Email" />
+                <label>Company</label>
+                <InputText @bind-Value="_model.Company" />
+                <label>Status</label>
+                <InputSelect @bind-Value="_model.Status">
+                    @foreach (var status in Enum.GetValues<CustomerStatus>())
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </InputSelect>
+                <div class="modal-actions">
+                    <button type="button" class="button button-secondary" @onclick="CloseEditor">Cancel</button>
+                    <button type="submit" class="button button-primary">Save customer</button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<CustomerDto> _customers = [];
+    private string _search = string.Empty;
+    private string _status = string.Empty;
+    private bool _showEditor;
+    private Guid? _editingId;
+    private SaveCustomerRequest _model = new();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var status = Enum.TryParse<CustomerStatus>(_status, out var parsed) ? parsed : (CustomerStatus?)null;
+        _customers = await CustomerService.SearchAsync(_search, status);
+    }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _model = new SaveCustomerRequest();
+        _showEditor = true;
+    }
+
+    private void OpenEdit(CustomerDto customer)
+    {
+        _editingId = customer.Id;
+        _model = new SaveCustomerRequest { Name = customer.Name, Email = customer.Email, Company = customer.Company, Status = customer.Status };
+        _showEditor = true;
+    }
+
+    private void CloseEditor() => _showEditor = false;
+
+    private async Task SaveAsync()
+    {
+        var actor = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name ?? "unknown";
+        if (_editingId.HasValue)
+        {
+            await CustomerService.UpdateAsync(_editingId.Value, _model, actor);
+        }
+        else
+        {
+            await CustomerService.CreateAsync(_model, actor);
+        }
+        _showEditor = false;
+        await LoadAsync();
+    }
+}
