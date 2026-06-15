@@ -1,0 +1,144 @@
+@page "/invoices"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = "Operations")]
+@inject IInvoiceService InvoiceService
+@inject ICustomerService CustomerService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Invoices | Monetra</PageTitle>
+
+<div class="page-header">
+    <div><h1>Invoices</h1><p>Generate invoices, track outstanding balances, and record payments.</p></div>
+    <button class="button button-primary" @onclick="OpenCreate">Generate invoice</button>
+</div>
+
+<section class="stat-grid stat-grid-three">
+    <article class="stat-card"><span>Total paid</span><strong>@_invoices.Where(x => x.Status == InvoiceStatus.Paid).Sum(x => x.Amount).ToString("C0")</strong></article>
+    <article class="stat-card"><span>Outstanding</span><strong>@_invoices.Where(x => x.Status is InvoiceStatus.Pending or InvoiceStatus.Overdue).Sum(x => x.Amount).ToString("C0")</strong></article>
+    <article class="stat-card"><span>Overdue</span><strong>@_invoices.Count(x => x.Status == InvoiceStatus.Overdue)</strong></article>
+</section>
+
+<div class="toolbar">
+    <input @bind="_search" @bind:event="oninput" placeholder="Search invoice or customer..." />
+    <select @bind="_status">
+        <option value="">All statuses</option>
+        @foreach (var status in Enum.GetValues<InvoiceStatus>()) { <option value="@status">@status</option> }
+    </select>
+    <button class="button button-secondary" @onclick="LoadAsync">Search</button>
+</div>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th>Due date</th><th>Paid at</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach (var invoice in _invoices)
+            {
+                <tr>
+                    <td><strong>@invoice.Number</strong></td>
+                    <td>@invoice.CustomerName</td>
+                    <td>@invoice.Amount.ToString("C")</td>
+                    <td><StatusPill Value="@invoice.Status.ToString()" /></td>
+                    <td>@invoice.DueDate.ToString("MMM d, yyyy")</td>
+                    <td>@(invoice.PaidAtUtc?.ToLocalTime().ToString("MMM d, yyyy") ?? "-")</td>
+                    <td class="action-cell">
+                        @if (invoice.Status is InvoiceStatus.Pending or InvoiceStatus.Overdue)
+                        {
+                            <button class="link-button" @onclick="() => MarkPaidAsync(invoice.Id)">Mark paid</button>
+                        }
+                        <button class="link-button" @onclick="() => ShowPaymentsAsync(invoice.Id)">Payments</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (_showCreate)
+{
+    <div class="modal-backdrop" @onclick="() => _showCreate = false">
+        <div class="modal-card" @onclick:stopPropagation>
+            <div class="modal-heading"><h2>Generate invoice</h2><button @onclick="() => _showCreate = false">Close</button></div>
+            <EditForm Model="_model" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator /><ValidationSummary />
+                <label>Customer</label>
+                <InputSelect @bind-Value="_model.CustomerId">
+                    <option value="">Select a customer</option>
+                    @foreach (var customer in _customers) { <option value="@customer.Id">@customer.Name</option> }
+                </InputSelect>
+                <label>Amount</label><InputNumber @bind-Value="_model.Amount" />
+                <label>Due date</label><InputDate @bind-Value="_model.DueDate" />
+                <div class="modal-actions"><button type="submit" class="button button-primary">Generate invoice</button></div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@if (_showPayments)
+{
+    <div class="modal-backdrop" @onclick="() => _showPayments = false">
+        <div class="modal-card" @onclick:stopPropagation>
+            <div class="modal-heading"><h2>Payment history</h2><button @onclick="() => _showPayments = false">Close</button></div>
+            @if (_payments.Count == 0)
+            {
+                <div class="empty-state">No payments have been recorded.</div>
+            }
+            @foreach (var payment in _payments)
+            {
+                <div class="payment-row"><strong>@payment.Amount.ToString("C")</strong><span>@payment.Method</span><span>@payment.PaidAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span></div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<InvoiceDto> _invoices = [];
+    private IReadOnlyList<CustomerDto> _customers = [];
+    private IReadOnlyList<PaymentDto> _payments = [];
+    private string _search = string.Empty;
+    private string _status = string.Empty;
+    private bool _showCreate;
+    private bool _showPayments;
+    private GenerateInvoiceRequest _model = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customers = await CustomerService.SearchAsync(null, null);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var status = Enum.TryParse<InvoiceStatus>(_status, out var parsed) ? parsed : (InvoiceStatus?)null;
+        _invoices = await InvoiceService.ListAsync(_search, status);
+    }
+
+    private void OpenCreate()
+    {
+        _model = new GenerateInvoiceRequest();
+        _showCreate = true;
+    }
+
+    private async Task CreateAsync()
+    {
+        await InvoiceService.GenerateAsync(_model, await ActorAsync());
+        _showCreate = false;
+        await LoadAsync();
+    }
+
+    private async Task MarkPaidAsync(Guid id)
+    {
+        await InvoiceService.MarkPaidAsync(id, await ActorAsync());
+        await LoadAsync();
+    }
+
+    private async Task ShowPaymentsAsync(Guid id)
+    {
+        _payments = await InvoiceService.PaymentHistoryAsync(id);
+        _showPayments = true;
+    }
+
+    private async Task<string> ActorAsync() =>
+        (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.Name ?? "unknown";
+}
